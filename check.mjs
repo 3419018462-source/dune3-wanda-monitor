@@ -20,7 +20,16 @@ try {
   state = { knownIds: [] };
 }
 
-const { bizMsg, showtimes } = await fetchShowtimes({ storeId, movie });
+let bizMsg = '';
+let showtimes = [];
+try {
+  const r = await fetchShowtimes({ storeId, movie });
+  bizMsg = r.bizMsg;
+  showtimes = r.showtimes;
+} catch (e) {
+  // 网络异常 / 接口彻底不可达：同样计入失败，触发"监测异常"报警
+  bizMsg = '抓取异常：' + (e && e.message ? e.message : String(e));
+}
 
 // 取数失败：不覆盖已知场次（避免误报），仅累计失败次数
 if (bizMsg) {

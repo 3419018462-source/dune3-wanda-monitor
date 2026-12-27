@@ -1,0 +1,40 @@
+name: 沙丘3 排片监测
+
+on:
+  schedule:
+    # 每 30 分钟（UTC）跑一次。
+    # 私有仓库有免费时长上限（约 2000 分钟/月）：每 30 分钟 ≈ 1440 分钟/月，安全。
+    # 若仓库是 public（不限时长），可改成 '*/5 * * * *' 做到 5 分钟级。
+    - cron: '*/30 * * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write # 允许把 state.json 提交回仓库
+
+concurrency:
+  group: dune3-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 检测排片并推送微信
+        env:
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+        run: node check.mjs
+      - name: 提交状态
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          if git diff --cached --quiet; then
+            echo "无变化，无需提交"
+          else
+            git commit -m "chore: 更新排片状态 [skip ci]"
+            git push
+          fi

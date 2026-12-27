@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>华南MALL · 沙丘3 排片监测</title>
+<style>
+  :root {
+    --bg: #0e0e13;
+    --bg2: #17171f;
+    --card: #1c1c26;
+    --card2: #22222e;
+    --line: #2c2c3a;
+    --text: #ececf2;
+    --muted: #9a9aad;
+    --gold: #e8b64c;
+    --gold2: #f6d489;
+    --green: #4cd6a1;
+    --imax: #2b6fd4;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1100px 460px at 50% -8%, #23233a 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 30px 20px 50px; }
+
+  header { margin-bottom: 22px; }
+  .title { display: flex; align-items: center; gap: 13px; }
+  .title .logo {
+    width: 46px; height: 46px; border-radius: 12px; flex: 0 0 auto;
+    background: linear-gradient(135deg, var(--gold), #a8781e);
+    display: grid; place-items: center; font-size: 21px; font-weight: 800; color: #1a1305;
+    box-shadow: 0 6px 22px rgba(232,182,76,.35);
+  }
+  .title h1 { font-size: 20px; margin: 0; letter-spacing: .4px; }
+  .title h1 em { color: var(--gold2); font-style: normal; }
+  .title p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+
+  .cinema {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: var(--bg2); border: 1px solid var(--line);
+    padding: 14px 16px; border-radius: var(--radius); margin-bottom: 14px;
+  }
+  .cinema .pin { color: var(--gold); font-size: 18px; line-height: 1.2; }
+  .cinema h2 { margin: 0 0 3px; font-size: 15.5px; }
+  .cinema .addr { color: var(--muted); font-size: 12.5px; }
+
+  .toolbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--bg2); border: 1px solid var(--line);
+    padding: 12px 14px; border-radius: var(--radius); margin-bottom: 16px;
+  }
+  .toolbar label { color: var(--muted); font-size: 12.5px; }
+  select, button {
+    font-family: inherit; font-size: 14px; color: var(--text);
+    background: var(--card); border: 1px solid var(--line); border-radius: 9px;
+    padding: 9px 12px; outline: none;
+  }
+  select:focus { border-color: var(--gold); }
+  button {
+    cursor: pointer; border: none; font-weight: 600; margin-left: auto;
+    background: linear-gradient(135deg, var(--gold), #d19a2e); color: #241a05;
+  }
+  button:hover { filter: brightness(1.06); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .6; cursor: default; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .stat .num { font-size: 28px; font-weight: 800; line-height: 1; color: var(--gold2); }
+  .stat.hit .num { color: var(--green); }
+  .stat .lbl { margin-top: 7px; color: var(--muted); font-size: 12.5px; }
+
+  .status-line { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); flex: 0 0 auto; }
+  .dot.live { animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+
+  .show {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 15px 18px; margin-bottom: 12px; display: flex; align-items: center; gap: 16px;
+    transition: border-color .15s, background .15s;
+  }
+  .show:hover { border-color: var(--gold); }
+  .show.new { border-color: var(--green); background: rgba(76,214,161,.08); }
+  .show .time { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 62px; }
+  .show .meta { flex: 1; min-width: 0; }
+  .show .meta .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .show .meta .hall { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .show .price { font-size: 19px; font-weight: 800; color: var(--gold2); white-space: nowrap; }
+  .show .price small { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+  .tag {
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; letter-spacing: .3px;
+    background: rgba(255,255,255,.08); color: #d8d8e8;
+  }
+  .tag.imax { background: var(--imax); color: #fff; }
+  .tag.dolby { background: #7a3fd4; color: #fff; }
+  .tag.cinity { background: #0aa08a; color: #fff; }
+  .tag.new { background: var(--green); color: #08281c; }
+
+  .empty {
+    text-align: center; padding: 56px 20px; color: var(--muted);
+    border: 1px dashed var(--line); border-radius: var(--radius);
+  }
+  .empty .big { font-size: 42px; margin-bottom: 10px; }
+  .empty h3 { margin: 0 0 6px; color: var(--text); font-size: 16px; }
+  .loading { text-align: center; color: var(--muted); padding: 40px; font-size: 14px; }
+
+  footer { margin-top: 26px; color: var(--muted); font-size: 12px; text-align: center; line-height: 1.8; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+    background: #23233a; border: 1px solid var(--gold); color: var(--text);
+    padding: 11px 18px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none;
+    transition: all .25s; box-shadow: 0 8px 30px rgba(0,0,0,.4); z-index: 50; max-width: 86vw;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 560px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .stat:last-child { grid-column: span 2; }
+    button { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <div class="logo">W</div>
+      <div>
+        <h1>华南MALL · <em>沙丘3</em> 排片监测</h1>
+        <p>IMAX GT 激光厅 · 服务器后台监测 · 新场次微信提醒</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="cinema">
+    <div class="pin">📍</div>
+    <div>
+      <h2 id="cinema-name">万达影城华南MALL-IMAXGT激光店</h2>
+      <div class="addr" id="cinema-addr">广东省东莞市万江区华南摩尔广场D区三楼</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <label for="interval">页面刷新</label>
+    <select id="interval">
+      <option value="0">关闭</option>
+      <option value="30">每 30 秒</option>
+      <option value="60" selected>每 1 分钟</option>
+      <option value="300">每 5 分钟</option>
+    </select>
+    <button id="refresh">立即检测</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat hit"><div class="num" id="s-shows">—</div><div class="lbl">沙丘3 场次</div></div>
+    <div class="stat"><div class="num" id="s-new">0</div><div class="lbl">本次新增</div></div>
+    <div class="stat"><div class="num" id="s-time" style="font-size:18px">—</div><div class="lbl">上次检测</div></div>
+  </div>
+
+  <div class="status-line">
+    <span class="dot live" id="dot"></span>
+    <span id="status-text">正在检测…</span>
+  </div>
+
+  <div id="results"><div class="loading">正在抓取排片…</div></div>
+
+  <footer>
+    数据来自万达电影 H5 排片接口，仅作个人观影参考，请以官方 App/小程序为准。<br/>
+    场次与票价可能随时变动；本页面仅展示公开可售排片信息。
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let knownIds = new Set();   // 已知场次 showtimeId 集合
+let firstRun = true;
+let timer = null;
+let running = false;
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 3600);
+}
+function pad(n) { return String(n).padStart(2, '0'); }
+function fmtTime(ms) { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function fmtDate(yyyymmdd) {
+  const s = String(yyyymmdd);
+  const d = new Date(+s.slice(0,4), +s.slice(4,6) - 1, +s.slice(6,8));
+  const wd = ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
+  return `${s.slice(4,6)}月${s.slice(6,8)}日 ${wd}`;
+}
+function tagClass(vl) {
+  const v = (vl || '').toLowerCase();
+  if (v.includes('imax')) return 'imax';
+  if (v.includes('杜比') || v.includes('dolby')) return 'dolby';
+  if (v.includes('cinity')) return 'cinity';
+  return '';
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function render(data, newIds) {
+  $('cinema-name').textContent = data.cinemaName;
+  $('cinema-addr').textContent = data.address || '';
+  $('s-shows').textContent = data.totalShows;
+  $('s-new').textContent = newIds.size;
+  $('s-time').textContent = new Date(data.updatedAt).toLocaleTimeString('zh-CN', { hour12: false });
+
+  let status = data.bizMsg
+    ? `接口提示：${data.bizMsg}`
+    : `共检测到 ${data.totalShows} 场「${data.movie}」排片`;
+  if (data.monitoring) {
+    status += ` · 服务器后台每 ${Math.round((data.pollMs || 60000) / 1000)} 秒检测一次，新场次会推送到微信`;
+  }
+  $('status-text').textContent = status;
+
+  const box = $('results');
+  if (data.totalShows === 0) {
+    box.innerHTML = `<div class="empty">
+      <div class="big">🎬</div>
+      <h3>暂未检测到「${esc(data.movie)}」的排片</h3>
+      可能尚未放票或暂未排映。页面会持续自动刷新，放票后立即提醒你。
+    </div>`;
+    return;
+  }
+
+  box.innerHTML = data.showtimes.map((s) => {
+    const isNew = newIds.has(s.showtimeId);
+    return `<div class="show${isNew ? ' new' : ''}">
+      <div class="time">${fmtTime(s.realTime)}</div>
+      <div class="meta">
+        <div class="top">
+          <span class="tag ${tagClass(s.versionLanguage)}">${esc(s.versionLanguage)}</span>
+          ${s.duration ? `<span class="tag">${s.duration}分钟</span>` : ''}
+          ${isNew ? '<span class="tag new">新增</span>' : ''}
+        </div>
+        <div class="hall">${esc(s.hallName || '')} · ${fmtDate(s.date)}</div>
+      </div>
+      <div class="price">${s.price ? `¥${s.price}` : '—'}<small> 起</small></div>
+    </div>`;
+  }).join('');
+}
+
+async function detect() {
+  if (running) return;
+  running = true;
+  $('refresh').disabled = true;
+  $('refresh').textContent = '检测中…';
+  $('dot').classList.remove('live');
+  try {
+    const r = await fetch('/api/detect').then((x) => x.json());
+    if (r.code !== 0) throw new Error(r.msg || '接口错误');
+    const data = r.data;
+
+    const ids = new Set(data.showtimes.map((s) => s.showtimeId));
+    const newIds = new Set([...ids].filter((id) => !knownIds.has(id)));
+
+    if (!firstRun && newIds.size > 0) {
+      const names = data.showtimes.filter((s) => newIds.has(s.showtimeId))
+        .map((s) => `${fmtDate(s.date)} ${fmtTime(s.realTime)} ${s.versionLanguage}`)
+        .join('、');
+      toast(`🎉 新增 ${newIds.size} 场：${names}`);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('沙丘3 新场次', { body: `华南MALL 新增：${names}` });
+      }
+    }
+
+    render(data, newIds);
+    knownIds = ids;
+    firstRun = false;
+  } catch (e) {
+    toast('检测失败：' + e.message);
+    $('status-text').textContent = '检测失败：' + e.message;
+  } finally {
+    running = false;
+    $('refresh').disabled = false;
+    $('refresh').textContent = '立即检测';
+    $('dot').classList.add('live');
+    schedule();
+  }
+}
+
+function schedule() {
+  clearTimeout(timer);
+  const sec = Number($('interval').value);
+  if (sec > 0) timer = setTimeout(detect, sec * 1000);
+}
+
+$('refresh').addEventListener('click', detect);
+$('interval').addEventListener('change', schedule);
+
+(async function init() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+  detect();
+})();
+</script>
+</body>
+</html>

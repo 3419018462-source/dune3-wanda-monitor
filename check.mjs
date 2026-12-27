@@ -21,8 +21,8 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const bjToday = `${BJ.getUTCFullYear()}-${pad2(BJ.getUTCMonth() + 1)}-${pad2(BJ.getUTCDate())}`;
 const bjHour = BJ.getUTCHours();
 const bjMinute = BJ.getUTCMinutes();
-// 23:00–23:29 视为「每日速报窗口」（配合 */5 分钟 cron，加 lastDailyPushDate 去重）
-const isDailyWindow = bjHour === 23 && bjMinute < 30;
+// 23:00–23:59 视为「每日速报窗口」（整点，兼容 GitHub 免费版定时任务常见的几分钟~几十分钟延迟；靠 lastDailyPushDate 去重）
+const isDailyWindow = bjHour === 23;
 
 let state = { knownIds: [] };
 try {

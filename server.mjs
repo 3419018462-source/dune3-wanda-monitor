@@ -41,6 +41,18 @@ let knownIds = new Set();
 let baselineDone = false;
 let consecutiveErrors = 0;
 let errorAlerted = false;
+let lastNewDate = '';
+let lastDailyPushDate = '';
+
+// 北京时间（UTC+8，中国无夏令时，固定偏移即可）
+function beijingNow() {
+  const bj = new Date(Date.now() + 8 * 3600 * 1000);
+  const p = (n) => String(n).padStart(2, '0');
+  return {
+    date: `${bj.getUTCFullYear()}-${p(bj.getUTCMonth() + 1)}-${p(bj.getUTCDate())}`,
+    hour: bj.getUTCHours(),
+  };
+}
 
 async function refresh() {
   try {
@@ -49,6 +61,7 @@ async function refresh() {
     errorAlerted = false;
 
     const ids = new Set(showtimes.map((s) => s.showtimeId));
+    const bj = beijingNow();
     let push = null;
 
     if (!baselineDone) {
@@ -62,6 +75,7 @@ async function refresh() {
           title: '🆕 沙丘3 新场次（华南MALL）',
           desp: `新增 ${added.length} 场：\n\n` + added.map((s) => '- ' + fmtShow(s)).join('\n'),
         };
+        lastNewDate = bj.date;
       }
     }
 
@@ -83,6 +97,18 @@ async function refresh() {
     if (push && WECHAT_ENABLED) {
       const ok = await pushWeChat(push.title, push.desp);
       console.log(ok ? '[wechat] 已推送' : '[wechat] 推送失败');
+    }
+
+    // 每日 23:00 速报（仅当天没有新场次提醒时）
+    if (WECHAT_ENABLED && bj.hour === 23 && lastNewDate !== bj.date && lastDailyPushDate !== bj.date) {
+      const md = `${Number(bj.date.slice(5, 7))}月${Number(bj.date.slice(8, 10))}日`;
+      const summary = showtimes.length
+        ? `今日（${md}）暂无新增场次，当前在售 ${showtimes.length} 场：\n\n` +
+          showtimes.map((s) => '- ' + fmtShow(s)).join('\n')
+        : `今日（${md}）暂无新增场次，当前也暂未排片。`;
+      const ok = await pushWeChat('📋 沙丘3 今日排片速报（华南MALL）', summary);
+      console.log(ok ? '[wechat] 每日速报已推送' : '[wechat] 每日速报推送失败');
+      lastDailyPushDate = bj.date;
     }
   } catch (e) {
     consecutiveErrors++;

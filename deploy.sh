@@ -30,10 +30,10 @@ fi
 cd "$APP_DIR"
 
 echo "==> 3/5 配置 Server酱 SendKey"
-read -rsp "    请输入 SendKey（SCT… 开头）：" KEY || true
-echo ""
+KEY="${1:-${SERVERCHAN_SENDKEY:-}}"
 if [ -z "$KEY" ]; then
-  echo "    SendKey 不能为空，已中止"
+  echo "    ✗ 缺少 SendKey。请这样运行："
+  echo "      sudo bash deploy.sh 'SCT你的SendKey'"
   exit 1
 fi
 printf 'SERVERCHAN_SENDKEY=%s\n' "$KEY" > .env

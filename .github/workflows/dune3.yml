@@ -1,11 +1,8 @@
 name: 沙丘3 排片监测
 
 on:
-  schedule:
-    # 每 5 分钟（UTC）跑一次。
-    # 注意：私有仓库免费额度约 2000 分钟/月，5 分钟级 ≈ 8640 分钟/月会超。
-    # 免费稳定跑 5 分钟级需把仓库设为 public（公开仓库不限时长；SendKey 在 Secrets 中不外泄）。
-    - cron: '*/5 * * * *'
+  # 已切换到云服务器（server.mjs + systemd）实时监测，GitHub 定时任务停用，避免重复提醒。
+  # 需要时可手动触发：Actions → 沙丘3 排片监测 → Run workflow
   workflow_dispatch: {}
 
 permissions:
